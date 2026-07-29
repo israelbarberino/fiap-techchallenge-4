@@ -23,7 +23,8 @@ public class NotifyCriticalFeedbackUseCase implements NotifyCriticalFeedbackInpu
 
         Feedback feedback = Feedback.restore(
                 command.feedbackId(),
-                new FeedbackContent(command.content()),
+            new FeedbackContent(command.description()),
+            command.score(),
                 command.urgency(),
                 command.createdAt()
         );

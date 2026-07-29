@@ -9,8 +9,11 @@ import br.com.fiap.techchallenge4.application.usecase.dto.WeeklyReport;
 import br.com.fiap.techchallenge4.domain.model.Feedback;
 import br.com.fiap.techchallenge4.domain.model.Urgency;
 
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 public class GenerateWeeklyReportUseCase implements GenerateWeeklyReportInputPort {
 
@@ -28,19 +31,27 @@ public class GenerateWeeklyReportUseCase implements GenerateWeeklyReportInputPor
 
         List<Feedback> feedbacks = feedbackRepository.findBetween(command.periodStartInclusive(), command.periodEndExclusive());
 
-        long low = countByUrgency(feedbacks, Urgency.LOW);
-        long medium = countByUrgency(feedbacks, Urgency.MEDIUM);
-        long high = countByUrgency(feedbacks, Urgency.HIGH);
-        long critical = countByUrgency(feedbacks, Urgency.CRITICAL);
+        long critica = countByUrgency(feedbacks, Urgency.CRITICA);
+        long media = countByUrgency(feedbacks, Urgency.MEDIA);
+        long baixa = countByUrgency(feedbacks, Urgency.BAIXA);
+        long minima = countByUrgency(feedbacks, Urgency.MINIMA);
+        List<Feedback> orderedFeedbacks = feedbacks.stream()
+            .sorted(java.util.Comparator.comparing(Feedback::createdAt))
+            .toList();
+        Map<java.time.LocalDate, Long> quantitiesByDay = new TreeMap<>();
+        orderedFeedbacks.forEach(feedback -> quantitiesByDay.merge(
+            feedback.createdAt().atZone(ZoneOffset.UTC).toLocalDate(), 1L, Long::sum));
 
         WeeklyReport report = new WeeklyReport(
                 command.periodStartInclusive(),
                 command.periodEndExclusive(),
                 feedbacks.size(),
-                low,
-                medium,
-                high,
-                critical
+                critica,
+                media,
+                baixa,
+                minima,
+                orderedFeedbacks,
+                Map.copyOf(quantitiesByDay)
         );
 
         weeklyReportPort.publish(report);

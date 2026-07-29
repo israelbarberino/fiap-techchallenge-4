@@ -6,11 +6,11 @@ Parameters:
   SesFromEmail:
     Type: String
     Description: E-mail remetente verificado no SES
-    Default: ''
+    Default: iluizfranca@gmail.com
   SesToEmail:
     Type: String
     Description: E-mail destinatario verificado no SES
-    Default: ''
+    Default: iluizfranca@gmail.com
 
 Resources:
   HttpApi:
@@ -29,6 +29,11 @@ Resources:
       KeySchema:
         - AttributeName: feedbackId
           KeyType: HASH
+
+  SesEmailIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref SesFromEmail
 
   CreateFeedbackRole:
     Type: AWS::IAM::Role
@@ -94,7 +99,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - ses:SendEmail
-                Resource: '*'
+                Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SesFromEmail}'
 
   WeeklyReportRole:
     Type: AWS::IAM::Role
@@ -131,7 +136,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - ses:SendEmail
-                Resource: '*'
+                Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SesFromEmail}'
 
   CreateFeedback:
     Type: AWS::Serverless::Function
@@ -151,13 +156,13 @@ Resources:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
-            Path: /feedback
+            Path: /avaliacao
             Method: POST
         HealthCheckApi:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
-            Path: /health
+            Path: /healthcheck
             Method: GET
 
   CriticalNotification:

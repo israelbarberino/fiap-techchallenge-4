@@ -13,19 +13,19 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/health",
+          "raw": "{{baseUrl}}/healthcheck",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "health"
+            "healthcheck"
           ]
         }
       },
       "response": []
     },
     {
-      "name": "Create feedback",
+      "name": "Criar avaliação crítica",
       "request": {
         "method": "POST",
         "header": [
@@ -36,15 +36,15 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"Excelente atendimento\",\n  \"urgency\": \"MEDIUM\"\n}"
+          "raw": "{\n  \"descricao\": \"Muito ruim\",\n  \"nota\": 2\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/feedback",
+          "raw": "{{baseUrl}}/avaliacao",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "feedback"
+            "avaliacao"
           ]
         }
       },
@@ -54,7 +54,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:3000"
+      "value": "https://rrovoztcb4.execute-api.us-east-1.amazonaws.com"
     }
   ]
 }

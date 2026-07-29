@@ -10,7 +10,14 @@ import software.amazon.awssdk.services.ses.model.Destination;
 import software.amazon.awssdk.services.ses.model.Message;
 import software.amazon.awssdk.services.ses.model.SendEmailRequest;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 public class SesCriticalNotificationAdapter implements CriticalNotificationPort {
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter
+            .ofPattern("dd/MM/uuuu HH:mm 'BRT'")
+            .withZone(ZoneId.of("America/Sao_Paulo"));
 
     private final SesClient sesClient;
     private final String sourceEmail;
@@ -34,11 +41,10 @@ public class SesCriticalNotificationAdapter implements CriticalNotificationPort 
 
     @Override
     public void notify(Feedback feedback) {
-        String subject = "Critical feedback received";
-        String body = "Feedback ID: " + feedback.id().value() + "\n"
-                + "Urgency: " + feedback.urgency().name() + "\n"
-                + "Created At: " + feedback.createdAt() + "\n\n"
-                + feedback.content().value();
+        String subject = "Alerta de avaliação crítica";
+        String body = "Descrição: " + feedback.content().value() + "\n"
+            + "Urgência: Nota " + feedback.score() + " - " + feedback.urgency().name() + "\n"
+            + "Data de envio: " + DATE_FORMATTER.format(feedback.createdAt());
 
         sendEmail(subject, body);
     }

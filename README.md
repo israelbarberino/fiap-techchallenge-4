@@ -18,7 +18,7 @@ Padrao Ports and Adapters (Clean Architecture simplificada):
 
 ```mermaid
 flowchart LR
-  Client[Cliente HTTP] -->|POST /feedback| API[API Gateway HTTP API]
+  Client[Cliente HTTP] -->|POST /avaliacao| API[API Gateway HTTP API]
   API --> CF[Lambda CreateFeedback]
   CF --> UC1[CreateFeedbackUseCase]
   UC1 --> DDB[(DynamoDB Feedback)]
@@ -27,7 +27,7 @@ flowchart LR
   EBR[Rule FeedbackCreatedRule] --> CN[Lambda CriticalNotification]
   EB --> EBR
   CN --> UC2[NotifyCriticalFeedbackUseCase]
-  UC2 -->|urgency CRITICAL| SES1[SES SendEmail]
+  UC2 -->|nota de 0 a 5| SES1[SES SendEmail]
 
   SCH[Rule WeeklyReportScheduleRule cron MON 09:00 UTC] --> WR[Lambda WeeklyReport]
   WR --> UC3[GenerateWeeklyReportUseCase]
@@ -82,16 +82,17 @@ sam local start-api
 
 API local:
 
-- POST <http://127.0.0.1:3000/feedback>
+- POST <http://127.0.0.1:3000/avaliacao>
+- GET <http://127.0.0.1:3000/healthcheck>
 
 Para gravacao de video com Postman:
 
 1. Importe a collection [postman/fiap-techchallenge-4.postman_collection.json](postman/fiap-techchallenge-4.postman_collection.json) e o environment [postman/fiap-techchallenge-4.postman_environment.json](postman/fiap-techchallenge-4.postman_environment.json).
 2. Selecione o environment `fiap-techchallenge-4`.
-3. Para uso local, mantenha `baseUrl` apontando para `http://127.0.0.1:3000`.
+3. A collection local usa `baseUrl` igual a `http://127.0.0.1:3000`. Para uso local, mantenha esse valor.
 4. Suba a API local com `sam local start-api --template template.yaml`.
-5. Execute primeiro o request `Healthcheck` e depois o request `Create feedback`.
-6. Para demonstrar a stack na AWS, troque `baseUrl` para `https://<HttpApiEndpoint>` e rode os mesmos requests novamente.
+5. Execute primeiro o request `Healthcheck` e depois o request `Criar avaliação crítica`.
+6. A collection online e o environment importado apontam para `https://rrovoztcb4.execute-api.us-east-1.amazonaws.com`.
 7. Se quiser alternar rapido entre local e AWS, edite apenas o valor da variavel `baseUrl` no environment importado.
 8. O passo a passo da apresentacao e o resumo dos endpoints estao em [docs/video-guide.md](docs/video-guide.md).
 
@@ -99,10 +100,36 @@ Exemplo de payload:
 
 ```json
 {
-  "content": "Excelente atendimento",
-  "urgency": "MEDIUM"
+  "descricao": "Excelente atendimento",
+  "nota": 8
 }
 ```
+
+## API publicada
+
+Base URL: `https://rrovoztcb4.execute-api.us-east-1.amazonaws.com`
+
+### Criar avaliacao
+
+- Metodo: `POST /avaliacao`
+- Header: `Content-Type: application/json`
+- Corpo:
+
+```json
+{
+  "descricao": "Muito ruim",
+  "nota": 2
+}
+```
+
+No Postman, importe `postman/fiap-techchallenge-4.postman_collection_online.json`, selecione o environment `fiap-techchallenge-4` e execute `Criar avaliação crítica`.
+
+### Healthcheck
+
+- Metodo: `GET /healthcheck`
+- URL: `https://rrovoztcb4.execute-api.us-east-1.amazonaws.com/healthcheck`
+
+> A urgencia nao e enviada no corpo. Ela e calculada no servidor a partir da nota.
 
 ## Como fazer deploy
 
@@ -116,7 +143,7 @@ sam deploy \
   --region us-east-1 \
   --capabilities CAPABILITY_IAM \
   --resolve-s3 \
-  --parameter-overrides SesFromEmail=seu-email@dominio.com SesToEmail=destino@dominio.com \
+  --parameter-overrides SesFromEmail=iluizfranca@gmail.com SesToEmail=iluizfranca@gmail.com \
   --no-confirm-changeset \
   --no-fail-on-empty-changeset
 ```
@@ -133,7 +160,8 @@ GitHub Actions:
 
 Pre-requisito para envio de e-mail:
 
-- Verificar as identidades de remetente e destinatario no SES da mesma regiao do deploy.
+- A pilha solicita a verificacao da identidade `iluizfranca@gmail.com` no SES. Confirme o link enviado por e-mail na mesma regiao do deploy antes do primeiro envio.
+- Em uma conta SES sandbox, remetente e destinatario precisam estar verificados. Como ambos usam o mesmo endereco, uma identidade confirmada atende aos dois papeis.
 
 ## Como testar
 
@@ -149,7 +177,7 @@ Teste da API local:
 sam local start-api --template template.yaml
 ```
 
-Enviar requisicao POST para /feedback.
+Enviar uma requisicao POST para /avaliacao com `descricao` e `nota`.
 
 ## Monitoramento
 
@@ -162,8 +190,8 @@ Enviar requisicao POST para /feedback.
 ## Lambdas
 
 - CreateFeedback: recebe feedback via HTTP, cria registro e publica evento FeedbackCreated.
-- CriticalNotification: processa evento FeedbackCreated e notifica quando urgencia for CRITICAL.
-- WeeklyReport: executa semanalmente e gera relatorio agregado.
+- CriticalNotification: processa evento FeedbackCreated e notifica por e-mail apenas notas de 0 a 5.
+- WeeklyReport: executa semanalmente, lista as avaliacoes e envia os totais diarios e por urgencia.
 
 ## Banco
 
@@ -175,20 +203,22 @@ Enviar requisicao POST para /feedback.
 ## API
 
 - Tipo: API Gateway HTTP API
-- Endpoint principal: POST /feedback
+- Endpoint principal: POST /avaliacao
+- Healthcheck: GET /healthcheck
 - Contrato de entrada:
-- content: string
-- urgency: LOW | MEDIUM | HIGH | CRITICAL
+- descricao: string de 3 a 2000 caracteres
+- nota: inteiro de 0 a 10
+- Urgencia calculada no servidor: 0-5 CRITICA, 6-7 MEDIA, 8-9 BAIXA e 10 MINIMA.
 
 ## Fluxo
 
-1. Cliente envia POST /feedback.
+1. Cliente envia POST /avaliacao com descricao e nota.
 2. CreateFeedbackHandler delega para CreateFeedbackUseCase.
 3. Caso de uso persiste no DynamoDB e publica FeedbackCreated no EventBridge.
 4. Rule FeedbackCreated aciona CriticalNotification Lambda.
-5. Use case notifica via SES apenas para CRITICAL.
+5. Use case notifica via SES apenas para notas de 0 a 5 (CRITICA).
 6. Schedule semanal aciona WeeklyReport Lambda.
-7. Use case agrega dados e envia relatorio via SES.
+7. Use case lista as avaliacoes e envia totais diarios e por urgencia via SES.
 
 ## Limitacoes
 
@@ -222,7 +252,7 @@ aws events list-rules --name-prefix WeeklyReport
 aws logs describe-log-groups --log-group-name-prefix /aws/lambda/
 
 # 7. Smoke test API
-curl -X POST https://<HttpApiEndpoint>/feedback \
+curl -X POST https://rrovoztcb4.execute-api.us-east-1.amazonaws.com/avaliacao \
   -H "Content-Type: application/json" \
-  -d '{"content":"Teste deploy","urgency":"CRITICAL"}'
+  -d '{"descricao":"Teste deploy","nota":5}'
 ```

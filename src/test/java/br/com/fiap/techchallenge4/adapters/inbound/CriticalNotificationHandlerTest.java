@@ -26,8 +26,9 @@ class CriticalNotificationHandlerTest {
         Map<String, Object> event = Map.of(
                 "detail", Map.of(
                         "feedbackId", "123e4567-e89b-12d3-a456-426614174000",
-                        "content", "Falha grave",
-                        "urgency", "critical",
+                        "description", "Falha grave",
+                        "score", 4,
+                        "urgency", "CRITICA",
                         "createdAt", "2026-07-11T10:00:00Z"
                 )
         );
@@ -36,8 +37,9 @@ class CriticalNotificationHandlerTest {
 
         assertNull(result);
         assertTrue(useCase.invoked);
-        assertEquals("Falha grave", useCase.command.content());
-        assertEquals(Urgency.CRITICAL, useCase.command.urgency());
+        assertEquals("Falha grave", useCase.command.description());
+        assertEquals(4, useCase.command.score());
+        assertEquals(Urgency.CRITICA, useCase.command.urgency());
     }
 
     private static final class CapturingNotifyCriticalFeedbackInputPort implements NotifyCriticalFeedbackInputPort {

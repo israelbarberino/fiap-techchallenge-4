@@ -30,7 +30,8 @@ public class EventBridgeFeedbackCreatedEventAdapter implements FeedbackCreatedEv
     public void publish(Feedback feedback) {
         String detail = toJson(Map.of(
                 "feedbackId", feedback.id().value().toString(),
-                "content", feedback.content().value(),
+            "description", feedback.content().value(),
+            "score", feedback.score(),
                 "urgency", feedback.urgency().name(),
                 "createdAt", feedback.createdAt().toString()
         ));

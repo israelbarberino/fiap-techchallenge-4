@@ -27,7 +27,8 @@ class SesCriticalNotificationAdapterTest {
         Feedback feedback = Feedback.restore(
                 new FeedbackId(java.util.UUID.fromString("123e4567-e89b-12d3-a456-426614174000")),
                 new FeedbackContent("Falha crítica"),
-                Urgency.CRITICAL,
+                3,
+                Urgency.CRITICA,
                 Instant.parse("2026-07-11T10:00:00Z")
         );
 
@@ -35,7 +36,9 @@ class SesCriticalNotificationAdapterTest {
 
         var captor = org.mockito.ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(sesClient).sendEmail(captor.capture());
-        assertTrue(captor.getValue().message().subject().data().contains("Critical feedback received"));
+        assertTrue(captor.getValue().message().subject().data().contains("avaliação crítica"));
         assertTrue(captor.getValue().message().body().text().data().contains("Falha crítica"));
+        assertTrue(captor.getValue().message().body().text().data().contains("Nota 3 - CRITICA"));
+        assertTrue(captor.getValue().message().body().text().data().contains("Data de envio"));
     }
 }

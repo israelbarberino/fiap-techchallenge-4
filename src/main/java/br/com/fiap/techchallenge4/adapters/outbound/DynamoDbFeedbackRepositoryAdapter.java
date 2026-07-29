@@ -40,7 +40,8 @@ public class DynamoDbFeedbackRepositoryAdapter implements FeedbackRepositoryPort
     public void save(Feedback feedback) {
         Map<String, AttributeValue> item = new HashMap<>();
         item.put("feedbackId", AttributeValue.builder().s(feedback.id().value().toString()).build());
-        item.put("content", AttributeValue.builder().s(feedback.content().value()).build());
+        item.put("description", AttributeValue.builder().s(feedback.content().value()).build());
+        item.put("score", AttributeValue.builder().n(String.valueOf(feedback.score())).build());
         item.put("urgency", AttributeValue.builder().s(feedback.urgency().name()).build());
         item.put("createdAt", AttributeValue.builder().n(String.valueOf(feedback.createdAt().toEpochMilli())).build());
 
@@ -72,9 +73,36 @@ public class DynamoDbFeedbackRepositoryAdapter implements FeedbackRepositoryPort
 
     private Feedback toFeedback(Map<String, AttributeValue> item) {
         FeedbackId id = new FeedbackId(UUID.fromString(item.get("feedbackId").s()));
-        FeedbackContent content = new FeedbackContent(item.get("content").s());
-        Urgency urgency = Urgency.valueOf(item.get("urgency").s());
+        FeedbackContent content = new FeedbackContent(valueOf(item, "description", "content"));
+        Urgency urgency = parseUrgency(item.get("urgency").s());
+        int score = item.containsKey("score")
+                ? Integer.parseInt(item.get("score").n())
+                : legacyScore(urgency);
         Instant createdAt = Instant.ofEpochMilli(Long.parseLong(item.get("createdAt").n()));
-        return Feedback.restore(id, content, urgency, createdAt);
+        return Feedback.restore(id, content, score, urgency, createdAt);
+    }
+
+    private String valueOf(Map<String, AttributeValue> item, String primaryName, String legacyName) {
+        AttributeValue value = item.get(primaryName);
+        return value != null ? value.s() : item.get(legacyName).s();
+    }
+
+    private Urgency parseUrgency(String value) {
+        return switch (value) {
+            case "CRITICAL", "CRITICA" -> Urgency.CRITICA;
+            case "HIGH", "MEDIA" -> Urgency.MEDIA;
+            case "MEDIUM", "BAIXA" -> Urgency.BAIXA;
+            case "LOW", "MINIMA" -> Urgency.MINIMA;
+            default -> throw new IllegalArgumentException("unknown urgency: " + value);
+        };
+    }
+
+    private int legacyScore(Urgency urgency) {
+        return switch (urgency) {
+            case CRITICA -> 5;
+            case MEDIA -> 7;
+            case BAIXA -> 9;
+            case MINIMA -> 10;
+        };
     }
 }

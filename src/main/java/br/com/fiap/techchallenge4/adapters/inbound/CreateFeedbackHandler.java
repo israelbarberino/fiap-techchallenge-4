@@ -4,7 +4,6 @@ import br.com.fiap.techchallenge4.application.port.in.CreateFeedbackInputPort;
 import br.com.fiap.techchallenge4.application.usecase.dto.CreateFeedbackCommand;
 import br.com.fiap.techchallenge4.application.usecase.dto.CreateFeedbackResult;
 import br.com.fiap.techchallenge4.config.ApplicationModule;
-import br.com.fiap.techchallenge4.domain.model.Urgency;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
@@ -13,7 +12,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.inject.Named;
 
-import java.util.Locale;
 import java.util.Map;
 
 @Named("create-feedback")
@@ -38,9 +36,12 @@ public class CreateFeedbackHandler implements RequestHandler<APIGatewayV2HTTPEve
             }
 
             CreateFeedbackRequest request = OBJECT_MAPPER.readValue(event.getBody(), CreateFeedbackRequest.class);
+            if (request.nota == null) {
+                throw new IllegalArgumentException("nota is required");
+            }
             CreateFeedbackCommand command = new CreateFeedbackCommand(
-                    request.content,
-                    Urgency.valueOf(request.urgency.toUpperCase(Locale.ROOT))
+                    request.descricao,
+                    request.nota
             );
 
             CreateFeedbackResult result = useCase.execute(command);
@@ -75,11 +76,11 @@ public class CreateFeedbackHandler implements RequestHandler<APIGatewayV2HTTPEve
 
         String method = event.getRequestContext().getHttp().getMethod();
         String rawPath = event.getRawPath();
-        return "GET".equalsIgnoreCase(method) && "/health".equals(rawPath);
+        return "GET".equalsIgnoreCase(method) && "/healthcheck".equals(rawPath);
     }
 
     private static final class CreateFeedbackRequest {
-        public String content;
-        public String urgency;
+        public String descricao;
+        public Integer nota;
     }
 }

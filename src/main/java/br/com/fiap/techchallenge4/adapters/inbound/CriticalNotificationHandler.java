@@ -10,7 +10,6 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import jakarta.inject.Named;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,8 +31,9 @@ public class CriticalNotificationHandler implements RequestHandler<Map<String, O
         Map<String, Object> detail = asMap(event.get("detail"));
         NotifyCriticalFeedbackCommand command = new NotifyCriticalFeedbackCommand(
                 new FeedbackId(UUID.fromString((String) detail.get("feedbackId"))),
-                (String) detail.get("content"),
-                Urgency.valueOf(((String) detail.get("urgency")).toUpperCase(Locale.ROOT)),
+                (String) detail.get("description"),
+                ((Number) detail.get("score")).intValue(),
+                Urgency.valueOf((String) detail.get("urgency")),
                 Instant.parse((String) detail.get("createdAt"))
         );
 

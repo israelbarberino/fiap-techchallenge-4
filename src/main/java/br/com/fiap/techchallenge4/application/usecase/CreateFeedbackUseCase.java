@@ -24,7 +24,7 @@ public class CreateFeedbackUseCase implements CreateFeedbackInputPort {
     public CreateFeedbackResult execute(CreateFeedbackCommand command) {
         Objects.requireNonNull(command, "command is required");
 
-        Feedback feedback = Feedback.create(new FeedbackContent(command.content()), command.urgency());
+        Feedback feedback = Feedback.create(new FeedbackContent(command.description()), command.score());
         feedbackRepository.save(feedback);
         feedbackCreatedEvent.publish(feedback);
 

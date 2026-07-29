@@ -33,7 +33,8 @@ class DynamoDbFeedbackRepositoryAdapterTest {
         Feedback feedback = Feedback.restore(
                 new FeedbackId(java.util.UUID.fromString("123e4567-e89b-12d3-a456-426614174000")),
                 new FeedbackContent("Ótimo atendimento"),
-                Urgency.HIGH,
+                7,
+                Urgency.MEDIA,
                 Instant.parse("2026-07-11T10:00:00Z")
         );
 
@@ -42,8 +43,9 @@ class DynamoDbFeedbackRepositoryAdapterTest {
         var captor = org.mockito.ArgumentCaptor.forClass(PutItemRequest.class);
         verify(dynamoDbClient).putItem(captor.capture());
         assertEquals("Feedback", captor.getValue().tableName());
-        assertEquals("Ótimo atendimento", captor.getValue().item().get("content").s());
-        assertEquals("HIGH", captor.getValue().item().get("urgency").s());
+        assertEquals("Ótimo atendimento", captor.getValue().item().get("description").s());
+        assertEquals("7", captor.getValue().item().get("score").n());
+        assertEquals("MEDIA", captor.getValue().item().get("urgency").s());
         assertNotNull(captor.getValue().item().get("createdAt").n());
     }
 
@@ -61,8 +63,8 @@ class DynamoDbFeedbackRepositoryAdapterTest {
         );
 
         assertEquals(2, feedbacks.size());
-        assertEquals(Urgency.LOW, feedbacks.get(0).urgency());
-        assertEquals(Urgency.CRITICAL, feedbacks.get(1).urgency());
+        assertEquals(Urgency.MINIMA, feedbacks.get(0).urgency());
+        assertEquals(Urgency.CRITICA, feedbacks.get(1).urgency());
     }
 
     private static Map<String, AttributeValue> item(String urgency) {

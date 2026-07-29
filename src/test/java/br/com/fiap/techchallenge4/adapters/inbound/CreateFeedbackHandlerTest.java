@@ -3,7 +3,6 @@ package br.com.fiap.techchallenge4.adapters.inbound;
 import br.com.fiap.techchallenge4.application.port.in.CreateFeedbackInputPort;
 import br.com.fiap.techchallenge4.application.usecase.dto.CreateFeedbackCommand;
 import br.com.fiap.techchallenge4.application.usecase.dto.CreateFeedbackResult;
-import br.com.fiap.techchallenge4.domain.model.Urgency;
 import br.com.fiap.techchallenge4.domain.valueobject.FeedbackId;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
@@ -26,8 +25,8 @@ class CreateFeedbackHandlerTest {
         CapturingCreateFeedbackInputPort useCase = new CapturingCreateFeedbackInputPort();
         CreateFeedbackHandler handler = new CreateFeedbackHandler(useCase);
         APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-        event.setRawPath("/health");
-        event.setRequestContext(requestContext("GET", "/health"));
+        event.setRawPath("/healthcheck");
+        event.setRequestContext(requestContext("GET", "/healthcheck"));
 
         APIGatewayV2HTTPResponse response = handler.handleRequest(event, mock(Context.class));
 
@@ -40,9 +39,23 @@ class CreateFeedbackHandlerTest {
     void returnsBadRequestForInvalidPayload() {
         CreateFeedbackHandler handler = new CreateFeedbackHandler(new CapturingCreateFeedbackInputPort());
         APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-        event.setRawPath("/feedback");
-        event.setRequestContext(requestContext("POST", "/feedback"));
+        event.setRawPath("/avaliacao");
+        event.setRequestContext(requestContext("POST", "/avaliacao"));
         event.setBody("{");
+
+        APIGatewayV2HTTPResponse response = handler.handleRequest(event, mock(Context.class));
+
+        assertEquals(400, response.getStatusCode());
+        assertTrue(response.getBody().contains("invalid request"));
+    }
+
+    @Test
+    void returnsBadRequestWhenScoreIsMissing() {
+        CreateFeedbackHandler handler = new CreateFeedbackHandler(new CapturingCreateFeedbackInputPort());
+        APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
+        event.setRawPath("/avaliacao");
+        event.setRequestContext(requestContext("POST", "/avaliacao"));
+        event.setBody("{\"descricao\":\"Atendimento bom\"}");
 
         APIGatewayV2HTTPResponse response = handler.handleRequest(event, mock(Context.class));
 
@@ -55,16 +68,16 @@ class CreateFeedbackHandlerTest {
         CapturingCreateFeedbackInputPort useCase = new CapturingCreateFeedbackInputPort();
         CreateFeedbackHandler handler = new CreateFeedbackHandler(useCase);
         APIGatewayV2HTTPEvent event = new APIGatewayV2HTTPEvent();
-        event.setRawPath("/feedback");
-        event.setRequestContext(requestContext("POST", "/feedback"));
-        event.setBody("{\"content\":\"Excelente atendimento\",\"urgency\":\"medium\"}");
+        event.setRawPath("/avaliacao");
+        event.setRequestContext(requestContext("POST", "/avaliacao"));
+        event.setBody("{\"descricao\":\"Excelente atendimento\",\"nota\":8}");
 
         APIGatewayV2HTTPResponse response = handler.handleRequest(event, mock(Context.class));
 
         assertEquals(201, response.getStatusCode());
         assertTrue(response.getBody().contains(useCase.feedbackId.value().toString()));
-        assertEquals("Excelente atendimento", useCase.command.content());
-        assertEquals(Urgency.MEDIUM, useCase.command.urgency());
+        assertEquals("Excelente atendimento", useCase.command.description());
+        assertEquals(8, useCase.command.score());
     }
 
     private static RequestContext requestContext(String method, String path) {
